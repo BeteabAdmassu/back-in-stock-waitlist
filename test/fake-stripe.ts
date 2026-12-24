@@ -14,6 +14,8 @@ export class FakeStripe {
   /** Sessions start "open"; tests set "paid" to simulate a customer paying. */
   sessionState = new Map<string, "open" | "paid" | "expired">();
   refunds = new Map<string, { id: string; status: string }>(); // by payment intent
+  /** Status of refunds created from now on. */
+  refundStatus = "succeeded";
   expired: string[] = [];
   refundKeys: string[] = [];
   /** Fail this many upcoming calls to the endpoint with a 500. */
@@ -129,7 +131,7 @@ export class FakeStripe {
   private createRefund(params: URLSearchParams): Reply {
     const paymentIntent = params.get("payment_intent")!;
     if (this.refunds.has(paymentIntent)) return failure(400, "charge_already_refunded");
-    const refund = { id: `re_${paymentIntent}`, object: "refund", status: "succeeded" };
+    const refund = { id: `re_${paymentIntent}`, object: "refund", status: this.refundStatus };
     this.refunds.set(paymentIntent, refund);
     return { status: 200, body: refund };
   }

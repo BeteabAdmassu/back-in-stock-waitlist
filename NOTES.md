@@ -79,3 +79,11 @@ Wrong when tested:
 - **A placeholder webhook secret would have been a hole.** The value in `.env.example` is
   public, so anyone could have signed fake "paid" events against a server still using it.
   The server started with a random secret instead, until the real one is set.
+
+## Coverage
+
+- **Measured only when asked: 56% of lines.** Pages, form actions and routes had been
+  checked in a browser, but by a script outside the repo, so no test protected them. Added
+  tests for those and for the untested failure paths: 100% of lines, 98% of branches.
+  `npm run test:coverage` now fails below 90%. Coverage shows that code ran, not that it is
+  right: the race tests and the run against real Stripe still matter more.

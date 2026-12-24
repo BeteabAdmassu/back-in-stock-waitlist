@@ -58,6 +58,7 @@ npm run cron                # calls the sweep every minute
 
 ```sh
 npm test
+npm run test:coverage   # fails below 90%
 npm run typecheck
 ```
 
