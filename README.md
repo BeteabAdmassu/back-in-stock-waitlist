@@ -77,10 +77,47 @@ the real Stripe SDK, and webhook signatures are really signed and verified.
 
 The fake only knows the Stripe rules it was given, so run the scenarios below as well.
 
+## Try a purchase, step by step
+
+Works the same locally and on the live demo. No real money moves.
+
+1. Open `/admin` and sign in with `ADMIN_PASSWORD`.
+2. Leave **3** in the Units box and click **Release units**. "On hold" becomes 3, and the
+   first three people in line appear under Holds.
+3. Next to `person1@example.com`, click **Personal page**. It shows a countdown.
+4. Click **Pay $50.00** and enter a test card on Stripe's page:
+
+   | Field | Value |
+   |---|---|
+   | Card number | `4242 4242 4242 4242` |
+   | Expiry | Any future date, such as `12/30` |
+   | CVC | Any 3 digits, such as `123` |
+   | Name, email, address | Anything made up |
+
+5. You return to the personal page, which changes to **"It is yours"** within a few seconds.
+6. In `/admin`, expect Sold 1, On hold 2, and a $50.00 order marked paid.
+
+Unpaid holds move to the next person after about 31 minutes, so person4 and person5 appear
+if person2 and person3 do not pay.
+
+Other test cards:
+
+| Card number | What happens |
+|---|---|
+| `4242 4242 4242 4242` | Payment succeeds |
+| `4000 0025 0000 3155` | Asks for 3D Secure confirmation first, then succeeds |
+| `4000 0000 0000 0002` | Declined; the hold stays active, so the person can try another card |
+
+These only work in test mode. Never enter a real card.
+
+| Problem | Likely cause |
+|---|---|
+| Link stays on "Being created" | Wrong `STRIPE_SECRET_KEY`, or the cron job is not running |
+| Page stays on "Confirming your payment" | Wrong webhook URL or `STRIPE_WEBHOOK_SECRET` |
+
 ## Manual test plan with the Stripe CLI
 
-Start all three terminals first. Pay with card `4242 4242 4242 4242`, any future expiry date
-and any CVC. Run SQL in Supabase Studio at http://127.0.0.1:54323.
+Start all three terminals first, and pay with the test card above. Run SQL in Supabase Studio at http://127.0.0.1:54323.
 
 **1. Normal purchase.** In `/admin`, release 3 units. Open a personal page from the holds
 table and pay. Expect the page to change to "It is yours", with Sold 1 and On hold 2.
@@ -181,8 +218,22 @@ Other choices:
 
 ## Deploying
 
-Add a test mode webhook endpoint in Stripe for `checkout.session.completed` and
-`checkout.session.expired`, and use its signing secret. Call `/api/cron/sweep` every minute
+### Connect Stripe
+
+1. Sign in at https://dashboard.stripe.com and switch to a sandbox or test mode.
+2. Copy the **Secret key** from the API keys page. It must start with `sk_test_`. The
+   publishable key is not needed.
+3. Open **Developers → Webhooks** and click **Add destination**.
+4. Select the events `checkout.session.completed` and `checkout.session.expired`. If asked
+   for a payload style, choose **Snapshot**.
+5. Choose **Webhook endpoint** and enter `https://<your domain>/api/stripe/webhook`.
+6. Copy the endpoint's **Signing secret**, which starts with `whsec_`.
+7. Put both in the server's `.env` as `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, then
+   restart the app.
+
+### Schedule the sweep
+
+Call `/api/cron/sweep` every minute
 with the header `Authorization: Bearer <CRON_SECRET>`, and alert when it does not return 200.
 
 ### With Docker and Traefik
@@ -201,9 +252,14 @@ is reachable from outside. Next to it, create a `.env` with the variables above,
 docker compose -f docker-compose.deploy.yml up -d --build
 ```
 
+Run `docker compose -f docker-compose.deploy.yml up -d` after changing `.env`. Put values
+that contain a `$` in single quotes, or Docker Compose will change them.
+
 New migrations are applied on every start, before the app.
 
-Known limits: joining and admin login are not rate limited, the app shows a single product,
+### Known limits
+
+Joining and admin login are not rate limited, the app shows a single product,
 and a refund that Stripe accepts but the bank later rejects must be handled in the Stripe
 dashboard.
 
