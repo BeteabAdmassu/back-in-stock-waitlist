@@ -1,0 +1,83 @@
+# Runs behind an existing Traefik on the external `proxy` network. Publishes no host ports.
+# Secrets come from a server-only .env: see "Deploying" in the README.
+#
+#   docker compose -f docker-compose.deploy.yml up -d --build
+
+name: waitlist
+
+x-app: &app
+  image: back-in-stock-waitlist
+  restart: unless-stopped
+  env_file: .env
+  mem_limit: 384m
+  logging: &logging
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: waitlist-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+    volumes:
+      - db:/var/lib/postgresql/data
+    networks: [internal]
+    mem_limit: 256m
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  migrate:
+    <<: *app
+    build: .
+    restart: "no"
+    command: ["node", "scripts/migrate.mjs"]
+    networks: [internal]
+    depends_on:
+      db: { condition: service_healthy }
+
+  app:
+    <<: *app
+    container_name: waitlist-app
+    networks: [internal, proxy]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+      - traefik.http.routers.waitlist.rule=Host(`waitlist.b7labs.tech`)
+      - traefik.http.routers.waitlist.entrypoints=websecure
+      - traefik.http.routers.waitlist.tls.certresolver=cloudflare
+      - traefik.http.services.waitlist.loadbalancer.server.port=3000
+
+  cron:
+    <<: *app
+    container_name: waitlist-cron
+    command: ["node", "scripts/cron.mjs"]
+    environment:
+      APP_URL: http://waitlist-app:3000
+    networks: [internal]
+    mem_limit: 96m
+    depends_on:
+      app: { condition: service_healthy }
+
+volumes:
+  db:
+
+networks:
+  internal:
+  proxy:
+    external: true

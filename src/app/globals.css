@@ -1,0 +1,67 @@
+:root {
+  --ink: #1c1b19;
+  --muted: #6a665f;
+  --line: #dedad2;
+  --paper: #f7f5f0;
+  --card: #fff;
+  --accent: #1f5c46;
+  --alert: #a33a22;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.5 system-ui, sans-serif;
+}
+main { max-width: 60rem; margin: 0 auto; padding: 3rem 1.25rem; }
+h1 { margin: 0 0 0.5rem; font-size: 1.9rem; line-height: 1.2; }
+h2 { margin: 2.5rem 0 0.75rem; font-size: 1.15rem; }
+p { margin: 0 0 1rem; }
+a { color: var(--accent); }
+.narrow { max-width: 28rem; margin: 0 auto; }
+.card {
+  padding: 2rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.muted { color: var(--muted); }
+.alert { color: var(--alert); font-weight: 600; }
+.countdown { font-size: 2.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+label { display: block; margin-bottom: 0.35rem; font-weight: 600; }
+input {
+  width: 100%;
+  margin-bottom: 1rem;
+  padding: 0.65rem 0.75rem;
+  font: inherit;
+  border: 1px solid #a19c92;
+  border-radius: 6px;
+}
+button, .button {
+  display: inline-block;
+  padding: 0.65rem 1.25rem;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+button:disabled { opacity: 0.6; cursor: default; }
+:focus-visible { outline: 3px solid #7fb8a2; outline-offset: 2px; }
+.bar { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; justify-content: space-between; }
+.release { display: flex; gap: 0.75rem; align-items: end; }
+.release input { width: 6rem; margin: 0; }
+.quiet { background: none; color: var(--accent); padding: 0; text-decoration: underline; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.75rem; margin: 1.5rem 0; }
+.stats div { padding: 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+.stats dt { color: var(--muted); font-size: 0.9rem; }
+.stats dd { margin: 0; font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+th, td { padding: 0.55rem 0.9rem; text-align: left; white-space: nowrap; }
+th { color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--line); }
+tr + tr td { border-top: 1px solid var(--line); }
